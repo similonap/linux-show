@@ -8,6 +8,7 @@ import math
 import time
 
 import scherm as S
+from spel import JOKER_STRAF
 from scherm import (ANTWOORD, CYAAN, DONKER, GEEL, GOUD, GRIJS, GROEN, IJS, NACHT, NEON, REGENBOOG,
                     ROOD, VUUR, WIT, ZUUR, ZWART, ballon, half, half_midden, kleurcode, mega, tux)
 
@@ -24,7 +25,7 @@ GRAPPEN = [
     "Wie goed doet, goed vindt. Wie find doet, vindt ook.",
 ]
 
-SCROLL = ("*** KERNEL PANIEK! *** de enige kwis waar je mag inloggen zonder wachtwoord *** greetz aan: "
+SCROLL = ("*** KERNEL PANIEK! *** de enige quiz waar je mag inloggen zonder wachtwoord *** greetz aan: "
           "Linus, Richard, Ken, Dennis en iedereen die zijn fi vergeten is *** geen Windows gebruikt tijdens "
           "het maken van deze show *** speciale dank aan nano, sorry vi *** vergeet je spaties niet rond [ en ] "
           "*** SPATIE = TOETER *** chmod +x jezelf en doe mee! *** ")
@@ -207,7 +208,7 @@ def ranglijst(d, spel, t, y=6, n=8, ik=None, anim=True):
                 d.zet(21 + x, yy, "▒", s.kleur, bg)
             else:
                 d.zet(21 + x, yy, "·", 237, bg)
-        d.tekst(63, yy, "%7s" % puntjes(pt), WIT, bg)
+        d.tekst(63, yy, "%7s" % puntjes(pt), WIT if pt >= 0 else ROOD if int(t * 4) % 2 else 203, bg)
         if s.vorige_punten and p >= 1:
             v = s.vorige_plek - (i + 1)
             if v:
@@ -300,7 +301,7 @@ def b_lobby(d, spel, t):
         aan = lab in spel.labos
         d.tekst(x, 21, "[%d]" % lab, ZWART if aan else DONKER, GROEN if aan else ZWART)
     n = spel.aantal_vragen()
-    d.tekst(32, 21, "[+/-] %d per labo = %d vragen, ±%d min" % (spel.per_ronde, n, round(n * .9)), GRIJS)
+    d.tekst(32, 21, "[+/-] %d per labo = %d vragen, ±%d min" % (spel.per_ronde, n, round(n * (spel.standaard_tijd * .67 + 30) / 60)), GRIJS)
     if int(t * 2) % 2 or not sp:
         d.midden(22, "►►►  SPATIE = START DE SHOW  ◄◄◄", GEEL if sp else DONKER)
     d.tekst(1, 22, "M)uziek %s" % ("aan" if spel.geluid.aan else "uit"), DONKER)
@@ -363,10 +364,11 @@ def vraagscherm(d, spel, t, speler=None):
     paniek = sec <= 5
     ramp = VUUR if paniek else GOUD if sec <= 10 else ZUUR
     s = str(sec)
-    w = S.breedte(s, 2)
+    schaal = 2 if S.breedte(s, 2) <= 23 else 1        # 100 seconden of meer: smallere cijfers
+    w = S.breedte(s, schaal)
     trek = int(t * 12) % 2 if paniek else 0
     d.vul(56, 4, 24, 10, " ", WIT, ZWART)
-    mega(d, 56 + (24 - w) // 2 + trek, 5, s, ramp, t, schaduw=52 if paniek else 22, glans=False)
+    mega(d, 56 + (24 - w) // 2 + trek, 5, s, ramp, t, schaal, schaduw=52 if paniek else 22, glans=False)
     act = len(spel.online())
     st = sum(spel.stemmen())
     d.midden(11, "%d van %d gestemd" % (st, act), WIT, ZWART, x=56, w=24)
@@ -439,7 +441,11 @@ def b_onthul(d, spel, t):
     stemrijen(d, spel, 14, min(1, ft / .8))
     uitlegvak(d, v, 18, typ=ft * 90)
     toon = [s for s in spel.klassement() if s.reeks >= 3]
-    if toon:
+    if spel.ontploft:
+        n = spel.ontploft
+        voet(d, "*** BOEM! %d JOKER%s ONTPLOFT! (-%d) ***" % (n, "" if n == 1 else "S", JOKER_STRAF),
+             213 if int(t * 4) % 2 else ROOD)
+    elif toon:
         s = max(toon, key=lambda s: s.reeks)
         voet(d, "♦♦♦ %s STAAT IN BRAND: %d op rij! ♦♦♦" % (s.naam, s.reeks), VUUR[6 + int(t * 8) % 6])
 
@@ -511,7 +517,7 @@ def b_podium(d, spel, t):
 #  SCHERMEN VOOR DE KANDIDATEN
 # --------------------------------------------------------------------------
 MODEM = [
-    (0.0, "ATZ", WIT), (0.2, "OK", GROEN), (0.4, "ATDT 03-BASH-KWIS", WIT),
+    (0.0, "ATZ", WIT), (0.2, "OK", GROEN), (0.4, "ATDT 03-BASH-QUIZ", WIT),
     (0.8, "RING... RING...", GRIJS), (1.2, "piiiieeeep KRRRRRR bi-doing bi-doing KSSSSSSHHHHH", 208),
     (1.9, "CONNECT 57600/ARQ/V90/LAPM/V42BIS", GEEL), (2.2, "", WIT),
     (2.3, "Verbonden met KERNEL PANIEK! (lijn 1 van 1337)", CYAAN),
@@ -539,7 +545,7 @@ def k_login(d, spel, t, buf, fout, modus):
     d.regenboog(24, 13, "De Grote Bash-Foutenshow met Tux!", t)
     d.schaduw(14, 15, 52, 6)
     d.kader(14, 15, 52, 6, 45, 233, titel="KernelPaniek 2.0.36 (ttyp%d)" % (len(spel.spelers) % 100), titelfg=GEEL)
-    d.tekst(17, 17, "kwis login: ", WIT, 233)
+    d.tekst(17, 17, "quiz login: ", WIT, 233)
     d.tekst(29, 17, buf, GEEL, 233)
     if int(t * 2.5) % 2:
         d.zet(29 + len(buf), 17, "█", GROEN, 233)
@@ -585,7 +591,7 @@ def k_lobby(d, spel, sp, t):
     n = len(spel.online())
     d.midden(18, "%d kandida%s wachten op de start%s" % (n, "at" if n == 1 else "ten", "." * (int(t * 2) % 4)), GRIJS)
     d.midden(20, "Stemmen doe je met A, B, C of D. Snel zijn = meer punten!", CYAAN)
-    d.midden(21, "Eén keer per spel: druk J voor je JOKER en scoor dubbel.", 213)
+    d.midden(21, "J = JOKER, 1x per spel: juist = basispunten x2, fout of te laat = -%d" % JOKER_STRAF, 213)
 
 
 def k_ronde(d, spel, sp, t):
@@ -602,11 +608,15 @@ def k_vraag(d, spel, sp, t):
     _k_kop(d, spel, sp, t)
     vraagscherm(d, spel, t, sp)
     if sp.joker_nu:
-        s, k, b = "JOKER INGEZET! Dubbele punten als je juist bent", ZWART, 213
+        s, k, b = "JOKER! Juist: x2, fout of te laat: -%d" % JOKER_STRAF, ZWART, 213
     elif sp.antwoord is not None:
         s, k, b = "", GRIJS, ZWART
+    elif spel.dubbel:
+        s, k, b = "Druk op A, B, C of D   ·   FINALE: alles x2, jokers tellen niet meer", GRIJS, ZWART
+    elif sp.joker_over and spel.laatste_jokerkans():
+        s, k, b = "LAATSTE KANS voor je JOKER! J: juist = x2, fout = -%d" % JOKER_STRAF, 213, ZWART
     elif sp.joker_over:
-        s, k, b = "Druk op A, B, C of D   ·   J = JOKER (1x per spel, dubbele punten)", GRIJS, ZWART
+        s, k, b = "Druk op A, B, C of D   ·   J = JOKER: juist = x2, fout = -%d" % JOKER_STRAF, GRIJS, ZWART
     else:
         s, k, b = "Druk op A, B, C of D   ·   je joker is opgebruikt", GRIJS, ZWART
     if sp.antwoord is not None:
@@ -628,7 +638,7 @@ def k_onthul(d, spel, sp, t):
         if sp.bonus:
             extra.append("reeks van %d: +%d" % (sp.reeks, sp.bonus))
         if sp.joker_nu:
-            extra.append("JOKER x2")
+            extra.append("JOKER: basispunten x2")
         if spel.dubbel:
             extra.append("FINALE x2")
         d.midden(12, "  ·  ".join(extra), 213, ZWART)
@@ -636,14 +646,17 @@ def k_onthul(d, spel, sp, t):
         _k_kop(d, spel, sp, t)
         te_laat = sp.antwoord is None
         half_midden(d, 2, "TE LAAT!" if te_laat else "FOUT!", VUUR[3:8], ZWART, t)
-        # het onvermijdelijke blauwe scherm, maar dan een kernel panic
-        regels = PANIEK[(spel.idx + len(sp.naam)) % len(PANIEK)]
-        d.vul(8, 6, 64, 6, " ", WIT, 19)
-        d.tekst(10, 7, "[%7.2f]" % (1337 + spel.idx + .42), GRIJS, 19)
-        for j, r in enumerate(regels):
-            d.tekst(10 + (11 if j == 0 else 0), 7 + j, r[:60 - (11 if j == 0 else 0)], WIT, 19)
         if sp.joker_nu:
-            d.midden(12, "En je joker is ook weg. Auwch.", 213, ZWART)
+            d.midden(6, "JE JOKER IS ONTPLOFT! Hij lacht je uit.", 213, ZWART)
+            half_midden(d, 8, puntjes(sp.winst * min(1, ft / .8)), ROOD if int(t * 4) % 2 else 203, ZWART)
+            d.midden(12, "%s → %s punten" % (puntjes(sp.punten - sp.winst), puntjes(sp.punten)), WIT, ZWART)
+        else:
+            # het onvermijdelijke blauwe scherm, maar dan een kernel panic
+            regels = PANIEK[(spel.idx + len(sp.naam)) % len(PANIEK)]
+            d.vul(8, 6, 64, 6, " ", WIT, 19)
+            d.tekst(10, 7, "[%7.2f]" % (1337 + spel.idx + .42), GRIJS, 19)
+            for j, r in enumerate(regels):
+                d.tekst(10 + (11 if j == 0 else 0), 7 + j, r[:60 - (11 if j == 0 else 0)], WIT, 19)
     letter, symbool, k, licht, donker = ANTWOORD[v["juist"]]
     d.vul(1, 14, 78, 2, " ", WIT, k)
     d.tekst(1, 14, "▀" * 78, licht, k)
@@ -661,8 +674,10 @@ def k_stand(d, spel, sp, t):
     half_midden(d, 2, "TUSSENSTAND", NEON[5:], ZWART)
     ranglijst(d, spel, t, ik=sp)
     kl = spel.klassement()
-    if not kl[0].punten:
-        s = "Iedereen staat nog op nul. Alles kan nog!"
+    if sp.punten < 0:
+        s = "Onder nul! Eén juist antwoord en je staat weer boven water."
+    elif kl[0].punten <= 0:
+        s = "Nog niemand heeft punten. Alles kan nog!"
     elif sp.rang > 1 and len(kl) >= sp.rang:
         voor = kl[sp.rang - 2]
         s = "Plaats %d, %s punten achter %s" % (sp.rang, puntjes(voor.punten - sp.punten), voor.naam)
@@ -694,7 +709,7 @@ def k_podium(d, spel, sp, t):
     if sp.fout == 0 and sp.goed:
         d.midden(19, "FOUTLOOS! Jij mag voortaan zonder sudo.", GROEN, ZWART)
     elif sp.goed == 0:
-        d.midden(19, "Nul op de teller. Maar man, wat een uithouding!", 208, ZWART)
+        d.midden(19, ("Onder nul! " if sp.punten < 0 else "Nul op de teller. ") + "Maar man, wat een uithouding!", 208, ZWART)
     else:
         d.midden(19, "Lees de fouten nog eens na, dan is je examen een echo!", CYAAN, ZWART)
     voet(d, "SPATIE = TOETER   ·   Ctrl+C = ophangen (NO CARRIER)", DONKER)

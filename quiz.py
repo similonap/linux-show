@@ -2,7 +2,7 @@
 """
 KERNEL PANIEK! - De Grote Bash-Foutenshow
 
-    python3 kwis.py                 start de show (dit venster = het grote scherm)
+    python3 quiz.py                 start de show (dit venster = het grote scherm)
     telnet <ip-adres> 2323          zo doen de studenten mee
 
 Enkel de standaardbibliotheek van Python 3.8+ is nodig. Zie README.md voor alle opties.
@@ -38,7 +38,7 @@ ECHO, SGA, TTYPE, NAWS = 1, 3, 24, 31
 
 def log(*a):
     try:
-        with open(os.path.join(HIER, "kwis.log"), "a", encoding="utf-8") as f:
+        with open(os.path.join(HIER, "quiz.log"), "a", encoding="utf-8") as f:
             f.write(time.strftime("%H:%M:%S ") + " ".join(map(str, a)) + "\n")
     except OSError:
         pass
@@ -480,7 +480,7 @@ class App:
         self.clients = set()
         self.code = args.code
         self.spel = Spel(Geluid(not args.stil), args.adres or mijn_ip(), args.poort, args.per_labo,
-                         args.auto, args.bots, None if args.geen_resultaten else os.path.join(HIER, "resultaten"))
+                         args.auto, args.bots, None if args.geen_resultaten else os.path.join(HIER, "resultaten"), args.tijd)
         self.bediening = Bediening(self)
 
     def scene(self):
@@ -613,6 +613,7 @@ def main():
     p.add_argument("--adres", help="IP-adres of naam die op het scherm komt (standaard: automatisch)")
     p.add_argument("--luister", default=None, help="luister enkel op dit adres (standaard: overal)")
     p.add_argument("--per-labo", type=int, default=4, metavar="N", help="aantal vragen per labo (standaard 4)")
+    p.add_argument("--tijd", type=int, default=90, metavar="SEC", help="bedenktijd per vraag (standaard 90 seconden)")
     p.add_argument("--bots", type=int, default=0, metavar="N", help="voeg N nepkandidaten toe (om te testen)")
     p.add_argument("--auto", action="store_true", help="de show loopt vanzelf door, zonder presentator")
     p.add_argument("--demo", action="store_true", help="kort voor: --bots 14 --auto")
@@ -630,6 +631,8 @@ def main():
     if a.demo:
         a.auto, a.bots = True, a.bots or 14
     a.per_labo = max(1, a.per_labo)
+    if not 5 <= a.tijd <= 600:
+        p.error("--tijd moet tussen 5 en 600 seconden liggen")
     if a.code and (not 4 <= len(a.code) <= NAAM_MAX or not set(a.code) <= NAAM_TEKENS or " " in a.code):
         p.error("--code moet 4 tot %d gewone letters of cijfers zijn" % NAAM_MAX)
     if not a.zonder_scherm and not (sys.stdin.isatty() and sys.stdout.isatty()):

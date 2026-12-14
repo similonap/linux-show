@@ -10,11 +10,11 @@ Zelf een vraag toevoegen? Kopieer een blok en pas het aan:
   - Het juiste antwoord staat altijd als EERSTE; de show schudt zelf door elkaar.
   - rij=True    : niet schudden maar sorteren (handig voor "Regel 1, Regel 2, ...")
   - fout=3      : regel 3 van de code licht rood op bij de onthulling
-  - tijd=40     : aantal seconden bedenktijd (standaard 30)
+  - tijd=40     : eigen bedenktijd in seconden (standaard 90, zie ook --tijd)
   - finale=True : komt in de finaleronde, voor dubbele punten
 
 Limieten (80x24!): code max 8 regels van 48 tekens, antwoord max 46 tekens,
-vraag max 2 regels, uitleg max 4 regels. Controleer met:  python3 kwis.py --check
+vraag max 2 regels, uitleg max 4 regels. Controleer met:  python3 quiz.py --check
 """
 
 RONDES = {
@@ -33,7 +33,7 @@ RONDES = {
 VRAGEN = []
 
 
-def V(labo, vraag, code, opties, uitleg, fout=0, rij=False, tijd=30, finale=False):
+def V(labo, vraag, code, opties, uitleg, fout=0, rij=False, tijd=None, finale=False):
     VRAGEN.append(dict(labo=labo, vraag=vraag, code=code.strip("\n"), opties=opties,
                        uitleg=uitleg, fout=fout, rij=rij, tijd=tijd, finale=finale))
 
@@ -63,7 +63,7 @@ bash: mijnscript.sh: command not found
 V(6, "Welke eerste regel maakt er een correct bash script van?", "",
   ["#!/bin/bash", "!#/bin/bash", "#/bin/bash", "#!bin/bash"],
   "Hekje, uitroepteken, volledig pad. Bij #!bin/bash ontbreekt de eerste slash: dan zoekt Linux "
-  "de map bin in je huidige map en krijg je 'bad interpreter'.", tijd=20)
+  "de map bin in je huidige map en krijg je 'bad interpreter'.")
 
 V(6, "Wat staat er op het einde in lijst.txt?", """
 #!/bin/bash
@@ -104,7 +104,7 @@ $ touch mijn script.sh
 """, ["Twee bestanden: mijn en script.sh", "Eén bestand: mijn script.sh", "Eén bestand: mijn_script.sh",
       "Niets, dit geeft een foutmelding"],
   "Een spatie scheidt argumenten, dus touch krijgt twee namen. Gebruik mijn_script.sh, of zet "
-  "aanhalingstekens rond een naam met spaties.", fout=1, tijd=20)
+  "aanhalingstekens rond een naam met spaties.", fout=1)
 
 V(6, "Geschreven in Windows, gekopieerd naar Linux. Wat is hier aan de hand?", """
 $ ./labo6.sh
@@ -123,7 +123,7 @@ Save modified buffer?
 """, ["Al je wijzigingen zijn weg", "Nano bewaart en sluit af", "Nano blijft gewoon open",
       "Er wordt een New file gemaakt"],
   "N betekent: niet bewaren, wel afsluiten. Tik Y en bevestig de naam met Enter, of bewaar "
-  "tussendoor met Ctrl+O. Je script doet nog altijd het oude? Vaak is dit de reden.", tijd=20)
+  "tussendoor met Ctrl+O. Je script doet nog altijd het oude? Vaak is dit de reden.")
 
 V(6, "Je start dit script met ./ga.sh vanuit je home. Waar zit je terminal daarna?", """
 #!/bin/bash
@@ -151,7 +151,7 @@ naam="Tux"
 echo naam
 """, ["naam", "Tux", "$naam", "Een lege regel"],
   "Zonder $ is naam gewoon een woord. Waarde TOEKENNEN doe je zonder $, waarde OPVRAGEN "
-  "met $: echo $naam", fout=3, tijd=20)
+  "met $: echo $naam", fout=3)
 
 V(7, "Let op de aanhalingstekens. Wat verschijnt er?", """
 #!/bin/bash
@@ -159,7 +159,7 @@ naam="Tux"
 echo 'Dag $naam!'
 """, ["Dag $naam!", "Dag Tux!", "Dag !", "bash: naam: command not found"],
   "Tussen enkele quotes ' ' blijft alles letterlijk staan. Enkel tussen dubbele quotes "
-  "\" \" vult bash je variabelen in.", fout=3, tijd=20)
+  "\" \" vult bash je variabelen in.", fout=3)
 
 V(7, "Je tikt netjes 'Jan' in, maar het script zegt enkel 'Dag'. Waar zit de fout?", """
 #!/bin/bash
@@ -192,7 +192,7 @@ fi
 """, ["Het print groot en maakt een bestand 10", "Het print klein, zoals het hoort",
       "Een syntax error op regel 3", "Het print niets"],
   "> is een omleiding! De test wordt [ $a ] (niet leeg, dus waar) en je krijgt er gratis een "
-  "leeg bestand met de naam 10 bij. Gebruik -gt voor getallen.", fout=3, tijd=40, finale=True)
+  "leeg bestand met de naam 10 bij. Gebruik -gt voor getallen.", fout=3, finale=True)
 
 V(7, "De gebruiker duwt gewoon op Enter. Bash: [: =: unary operator expected. Oplossing?", """
 #!/bin/bash
@@ -212,7 +212,7 @@ else
   touch testfile.txt
 """, ["fi op het einde", "then na else", "} op het einde", "exit op het einde"],
   "Elke if sluit je af met fi (if achterstevoren). Zegt bash 'unexpected end of file', dan "
-  "vergat je ergens iets te sluiten: fi, done, esac of een quote.", fout=5, tijd=25)
+  "vergat je ergens iets te sluiten: fi, done, esac of een quote.", fout=5)
 
 V(7, "Het rekenwonder uit labo 7. Wat drukt dit af?", """
 #!/bin/bash
@@ -222,7 +222,7 @@ som=$a+$b
 echo $som
 """, ["3+4", "7", "34", "Een foutmelding"],
   "Voor bash is alles tekst, tot je om een berekening vraagt. Rekenen doe je tussen dubbele "
-  "haakjes: som=$(($a + $b))", fout=4, tijd=20)
+  "haakjes: som=$(($a + $b))", fout=4)
 
 V(7, "Bash zegt: 3: command not found. Waar komt dat vandaan?", """
 #!/bin/bash
@@ -242,7 +242,7 @@ voornaam="Jan"
 touch $naam_$voornaam.txt
 """, ["Jan.txt", "Peeters_Jan.txt", "Peeters_.txt", "$naam_$voornaam.txt"],
   "Een _ mag in een variabelenaam, dus bash zoekt $naam_ en die bestaat niet. Accolades tonen "
-  "waar de naam stopt: ${naam}_$voornaam.txt", fout=4, tijd=40, finale=True)
+  "waar de naam stopt: ${naam}_$voornaam.txt", fout=4, finale=True)
 
 V(7, "Iemand heeft een dubbele voornaam. Hoeveel bestanden maakt dit script?", """
 #!/bin/bash
@@ -298,7 +298,7 @@ fi
 """, ["integer expression expected + foute keuze", "bestand maken", "Enkel: foute keuze",
       "Het script stopt meteen met een fout"],
   "-eq werkt enkel met getallen. De test mislukt met een foutmelding, en een mislukte test telt "
-  "als 'niet waar': dus voert bash ook nog de else uit.", fout=3, tijd=35)
+  "als 'niet waar': dus voert bash ook nog de else uit.", fout=3)
 
 V(7, "Wat is het verschil tussen deze twee tests?", """
 [ $a = 10 ]
@@ -347,7 +347,7 @@ esac
 V(8, "Waarmee sluit je een case af?", "",
   ["esac", "end case", "done", "fi"],
   "case achterstevoren is esac, net zoals if eindigt met fi. Maar een lus eindigt met done. "
-  "(Gelukkig maar: 'elihw' krijgt niemand getypt.)", tijd=15)
+  "(Gelukkig maar: 'elihw' krijgt niemand getypt.)")
 
 V(8, "De terminal blijft maar nullen spuwen! Wat is er vergeten?", """
 #!/bin/bash
@@ -381,7 +381,7 @@ do
 done
 """, ["9", "10", "11", "0"],
   "Bij 10 is '10 -lt 10' niet meer waar, dus 9 is het laatste. Wil je 10 erbij, "
-  "gebruik dan -le.", tijd=20)
+  "gebruik dan -le.")
 
 V(8, "Raad het getal: [: -ne: unary operator expected. Wat ging er mis?", """
 #!/bin/bash
@@ -394,7 +394,7 @@ echo "Goed geraden!"
 """, ["raad is nog leeg bij de eerste test", "-ne bestaat niet, het is -neq", "37 moet tussen quotes staan",
       "read mag niet in een lus staan"],
   "De lus test $raad voor er ooit iets gevraagd is. De test mislukt, de lus start niet en je hebt "
-  "meteen 'goed geraden'. Zet eerst raad=0 of een read ervoor.", fout=3, tijd=35, finale=True)
+  "meteen 'goed geraden'. Zet eerst raad=0 of een read ervoor.", fout=3, finale=True)
 
 V(8, "Na color.sh blijft je hele terminal rood. Wat ontbreekt op het einde?", """
 #!/bin/bash
@@ -420,7 +420,7 @@ V(8, "bash: alias: cls: not found   Wat is er mis?", """
 $ alias cls = "clear; ls"
 """, ["De spaties rond de =", "De ; mag niet in een alias", "cls bestaat al in Linux", "Er moet sudo voor"],
   "Zelfde regel als bij variabelen: geen spaties rond =. "
-  "Correct: alias cls=\"clear; ls\"", fout=1, tijd=20)
+  "Correct: alias cls=\"clear; ls\"", fout=1)
 
 V(8, "Deze regel kopieerde je uit een pdf. Waarom ontploft hij?", """
 $ naam=“Tux Pinguin”
@@ -439,7 +439,7 @@ do
 done
 """, ["0 en dan een foutmelding", "0, 1 en 2", "1, 2 en 3", "Oneindig veel nullen"],
   "Na de eerste ronde bevat getal de TEKST '0+1'. Daar kan -lt niet mee om: 'integer expression "
-  "expected'. Het moet getal=$(($getal+1)) zijn.", fout=5, tijd=35)
+  "expected'. Het moet getal=$(($getal+1)) zijn.", fout=5)
 
 # ==========================================================================
 #  LABO 9 - for, lijsten, break/continue, functies, 2>
@@ -482,7 +482,7 @@ do
 done
 """, ["{1..5}", "1 2 3 4 5 onder elkaar", "1 en 5", "Een syntax error"],
   "Bash werkt de accolades uit VOOR het de variabelen invult, en met $n lukt dat niet. "
-  "Gebruik for i in $(seq 1 $n), of een while-lus.", fout=2, tijd=35, finale=True)
+  "Gebruik for i in $(seq 1 $n), of een while-lus.", fout=2, finale=True)
 
 V(9, "Je wil de uitvoer van ls bewaren in een variabele. Wat drukt dit af?", """
 inhoud=ls
@@ -515,7 +515,7 @@ do
 done
 """, ["1 2 4 5", "1 2", "1 2 3 4 5", "3"],
   "continue slaat enkel de rest van DEZE ronde over, dus alleen 3 ontbreekt. Met break zou de "
-  "lus helemaal stoppen en kreeg je enkel 1 2.", tijd=25)
+  "lus helemaal stoppen en kreeg je enkel 1 2.")
 
 V(9, "bash: begroet: command not found   Maar de functie staat er toch?!", """
 #!/bin/bash
@@ -532,7 +532,7 @@ function begroet {
 V(9, "De functie opnieuw is correct gemaakt. Hoe roep je ze op?", "",
   ["opnieuw", "opnieuw();", "call opnieuw", "function opnieuw"],
   "Een functie gebruik je zoals elk ander commando: gewoon de naam. Haakjes zoals in C# geven "
-  "een syntax error. Parameters volgen na een spatie: opnieuw jan", tijd=20)
+  "een syntax error. Parameters volgen na een spatie: opnieuw jan")
 
 V(9, "De map bestaat niet. Waar belandt de foutmelding?", """
 $ cd bestaatniet > error.txt
@@ -569,7 +569,7 @@ done
 """, ["a.jpg, b.jpg en een BESTAND kopiedir", "a.jpg, b.jpg en een map vol kopies",
       "Enkel a.jpg en b.jpg", "Niets, cp verplaatst de bestanden"],
   "Na cd fotos bestaat er hier geen map kopiedir, dus cp maakt er een BESTAND van en overschrijft "
-  "het telkens. Het juiste pad is ../kopiedir/", fout=5, tijd=45, finale=True)
+  "het telkens. Het juiste pad is ../kopiedir/", fout=5, finale=True)
 
 V(9, "[1: command not found   Hoe repareer je deze eindeloze lus?", """
 while [1 = 1]
@@ -578,7 +578,7 @@ do
 done
 """, ["Spaties na [ en voor ]", "1 = 1 moet 1 == 1 zijn", "while moet until zijn", "1 moet tussen quotes staan"],
   "Zonder spatie zoekt bash een programma met de naam '[1'. Na [ en voor ] hoort altijd een "
-  "spatie, ook bij while en until.", fout=1, tijd=20)
+  "spatie, ook bij while en until.", fout=1)
 
 V(9, "syntax error near unexpected token `echo'   Wat ontbreekt er?", """
 for getal in {1..20}
@@ -586,7 +586,7 @@ for getal in {1..20}
 done
 """, ["do na regel 1", "then na regel 1", "{ na regel 1", "fi na regel 2"],
   "for ... in ... do ... done: do opent en done sluit. Bij if hoort then, bij lussen hoort do.",
-  fout=1, tijd=20)
+  fout=1)
 
 V(9, "Je script uit labo 9 geeft dit. Wat is de oorzaak?", """
 $ ./eigenaar.sh
@@ -605,7 +605,7 @@ fi
 """, ["Er wordt niets gekopieerd", "Het bestand wordt gekopieerd", "Een syntax error",
       "read weigert de hoofdletter"],
   "Linux maakt altijd onderscheid tussen hoofdletters en kleine letters. Vang beide op, "
-  "bijvoorbeeld met case $antw in [jJ]) ...", fout=2, tijd=25)
+  "bijvoorbeeld met case $antw in [jJ]) ...", fout=2)
 
 V(9, "Je pakt je scripts in voor Digitap. Wat gebeurt er met a.sh?", """
 $ ls
@@ -614,4 +614,4 @@ $ tar -czf *.sh labo9.tar.gz
 """, ["a.sh wordt overschreven door het archief", "a.sh zit netjes in labo9.tar.gz",
       "a.sh wordt uitgevoerd", "Niets, tar vraagt eerst bevestiging"],
   "Na -f komt de naam van het ARCHIEF. Hier is dat a.sh... en weg is je werk. Eerst het archief, "
-  "dan de bestanden: tar -czf labo9.tar.gz *.sh", fout=3, tijd=40, finale=True)
+  "dan de bestanden: tar -czf labo9.tar.gz *.sh", fout=3, finale=True)

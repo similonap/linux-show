@@ -17,6 +17,8 @@ BOTNAMEN = ["nobody", "www-data", "sudo_sam", "chmod777", "vim_victor", "emacs_e
             "kernel_kim", "ping_pol", "echo_echo", "awk_anke", "loop_loes", "swap_stef", "fi_fien",
             "esac_case", "null_nico", "tty_tine", "mount_mo", "kill_karel", "uptime_an", "sed_seppe"]
 
+JOKER_STRAF = 500          # fout of te laat met joker: zoveel punten eraf (mag onder nul)
+
 TOETER_FASES = ("lobby", "ronde", "onthul", "stand", "podium")
 
 
@@ -52,7 +54,7 @@ class Speler:
 
 
 class Spel:
-    def __init__(self, geluid, adres, poort, per_ronde=4, auto=False, bots=0, resultaten=None):
+    def __init__(self, geluid, adres, poort, per_ronde=4, auto=False, bots=0, resultaten=None, tijd=90):
         self.geluid = geluid
         self.adres, self.poort = adres, poort
         self.auto = auto
@@ -67,9 +69,10 @@ class Spel:
         self.statistiek = []
         self.vragen = []
         self.idx = -1
-        self.tijd = 30
+        self.tijd = self.standaard_tijd = tijd
         self.bonus_tijd = 0
         self.stap = 0
+        self.ontploft = 0                      # aantal jokers dat bij deze vraag sneuvelde
         self.laatste_tel = 0
         self.laatste_toetgeluid = self.laatste_modem = 0.0
         self.volgorde = list(range(4))
@@ -152,11 +155,15 @@ class Spel:
         return True
 
     def joker(self, speler):
-        if self.fase in ("lees", "vraag") and speler.antwoord is None:
+        """Inzetten of terugnemen; kan tot je stemt, en niet in de finale (die telt al dubbel)."""
+        if self.fase in ("lees", "vraag") and speler.antwoord is None and not self.dubbel:
             if speler.joker_nu:
                 speler.joker_nu, speler.joker_over = False, True
             elif speler.joker_over:
                 speler.joker_nu, speler.joker_over = True, False
+
+    def laatste_jokerkans(self):
+        return self.idx + 1 >= len(self.vragen) or self.vragen[self.idx + 1]["ronde"] == "F"
 
     def toeter(self, speler):
         nu = time.monotonic()
@@ -240,7 +247,7 @@ class Spel:
 
     def lees(self):
         self.naar("lees")
-        self.tijd, self.bonus_tijd = self.vraag["tijd"], 0
+        self.tijd, self.bonus_tijd = self.vraag["tijd"] or self.standaard_tijd, 0
         self.geluid.muziek(None)
         self.geluid.speel("glij", .6)
         self.geluid.zeg("Vraag %d" % (self.idx + 1))
@@ -256,7 +263,7 @@ class Spel:
             if s.client:
                 s.client.bel()
             if s.bot:
-                s.bot_t = random.uniform(.15, .8) * self.tijd
+                s.bot_t = random.uniform(.15, .8) * min(30, self.tijd)
                 s.bot_keuze = self.vraag["juist"] if random.random() < .35 + hash(s.naam) % 50 / 100 \
                     else random.randrange(len(self.vraag["opties"]))
                 if s.joker_over and random.random() < .12:
@@ -265,6 +272,7 @@ class Spel:
     def sluit_stemming(self):
         v = self.vraag
         tijd = self.tijd + self.bonus_tijd
+        self.ontploft = 0
         for s in self.spelers.values():
             if s.antwoord == v["juist"]:
                 s.juist = True
@@ -274,11 +282,15 @@ class Spel:
                 s.reactie.append(s.antwoord_t)
                 basis = int(round((1000 - 500 * s.antwoord_t / tijd) / 10) * 10)
                 s.bonus = min(s.reeks - 1, 5) * 100
-                s.winst = (basis + s.bonus) * (2 if s.joker_nu else 1) * (2 if self.dubbel else 1)
+                s.winst = (basis * (2 if s.joker_nu else 1) + s.bonus) * (2 if self.dubbel else 1)
                 s.punten += s.winst
             else:
                 s.reeks = 0
                 s.fout += 1
+                if s.joker_nu:
+                    s.winst = -JOKER_STRAF
+                    s.punten += s.winst
+                    self.ontploft += 1
             if s.client:
                 s.client.bel(1 if s.juist else 2)
         self.rangschik()
@@ -411,7 +423,7 @@ class Spel:
             return
         try:
             os.makedirs(self.resultaten, exist_ok=True)
-            basis = os.path.join(self.resultaten, time.strftime("kwis-%Y%m%d-%H%M%S"))
+            basis = os.path.join(self.resultaten, time.strftime("quiz-%Y%m%d-%H%M%S"))
             with open(basis + "-spelers.csv", "w", newline="", encoding="utf-8-sig") as f:
                 w = csv.writer(f, delimiter=";")
                 w.writerow(["plaats", "naam", "punten", "juist", "fout of geen antwoord", "langste reeks", "toeters"])
