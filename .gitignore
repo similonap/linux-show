@@ -1,0 +1,17 @@
+# persoonlijke bestanden uit de home-map van de server: nooit committen
+.ssh/
+.bash_history
+.bash_logout
+.bashrc
+.profile
+.local/
+.cache/
+.sudo_as_admin_successful
+.cloud-locale-test.skip
+
+# namen, IP-adressen en scores van spelers
+*.log
+resultaten/
+
+__pycache__/
+*.pyc
