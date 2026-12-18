@@ -78,6 +78,7 @@ ongeveer een halfuur: 90 seconden per vraag, of korter zodra iedereen gestemd he
 | + en - | aantal vragen per labo (in de lobby) |
 | + | 10 seconden extra (tijdens een vraag) |
 | M / V | geluid / gesproken commentaar aan of uit (stem: enkel macOS) |
+| X | kerstmodus aan of uit (X-mas) |
 | T | toeters van de studenten toelaten of afpakken |
 | K | een kandidaat buitenzwieren |
 | N | nieuw spel (na het podium) |
@@ -117,6 +118,7 @@ Verbinding kwijt? Opnieuw inloggen met dezelfde naam: de score blijft staan.
 | `--auto` | de show loopt door zonder presentator |
 | `--stil` | geen geluid |
 | `--simpel` | 16 kleuren, voor oudere terminals |
+| `--kerst` | kerstthema: sneeuw, lichtjes en Tux met een muts (enkel visueel) |
 | `--geen-resultaten` | geen csv-bestanden bewaren |
 
 De volledige lijst: `python3 quiz.py --help`

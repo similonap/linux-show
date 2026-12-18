@@ -357,9 +357,21 @@ GG.WWWWWWWWWW.GG
 """.strip().split("\n")
 
 
+# In kerstmodus: de bovenste vier pixelrijen worden een muts (H = rood, B = bont).
+_MUTS = """
+.....HHHHHH.BB..
+....HHHHHHHHBB..
+...BBBBBBBBBB...
+...KKKKKKKKKK...
+""".strip().split("\n")
+
+
 def tux(d, x, y, t, praat=False, stemming="blij", spring=False):
     """Tekent Tux op 16 kolommen x 10 rijen."""
-    pal = {"K": 238, "W": 255, "P": 16, "Y": 220, "O": 214, "R": 196, "Z": 16}
+    pal = {"K": 238, "W": 255, "P": 16, "Y": 220, "O": 214, "R": 34 if kerst else 196, "Z": 16,
+           "H": 160, "B": 255}
+    sprite = _MUTS + _TUX[4:] if kerst else _TUX
+    glitter, pak = ((231, 226, 217), (124, 160)) if kerst else ((225, 213, 171), (92, 91))
     knipper = (t % 3.7) < .15
     mond = praat and int(t * 9) % 2
     if spring:
@@ -370,7 +382,7 @@ def tux(d, x, y, t, praat=False, stemming="blij", spring=False):
         for i in range(16):
             k = []
             for rij in (j * 2, j * 2 + 1):
-                p = _TUX[rij][i]
+                p = sprite[rij][i]
                 if p == ".":
                     k.append(None)
                 elif p == "M":
@@ -379,7 +391,7 @@ def tux(d, x, y, t, praat=False, stemming="blij", spring=False):
                     k.append(250)
                 elif p == "G":
                     g = (i * 7 + rij * 13 + int(t * 6) * 5) % 11
-                    k.append((225, 213, 171)[g] if g < 3 else 91 if (i + rij) % 2 else 92)
+                    k.append(glitter[g] if g < 3 else pak[(i + rij) % 2])
                 else:
                     k.append(pal[p])
             a, b = k
@@ -480,8 +492,9 @@ def koper(d, t, ramps=(VUUR, IJS, NEON, ZUUR), donker=False):
                 d.r[y] = [("▀", k, k2)] * d.w
 
 
-def lampjes(d, t, x=0, y=0, w=None, h=None, kleuren=(226, 208, 238)):
+def lampjes(d, t, x=0, y=0, w=None, h=None, kleuren=None):
     """Rand van lopende gloeilampen, zoals rond elk fatsoenlijk spelprogramma."""
+    kleuren = kleuren or ((196, 40, 226) if kerst else (226, 208, 238))
     w, h = w or d.w, h or d.h
     omtrek = [(x + i, y) for i in range(0, w, 2)] + [(x + w - 1, y + j) for j in range(1, h)] \
         + [(x + i, y + h - 1) for i in range(w - 3, -1, -2)] + [(x, y + j) for j in range(h - 2, 0, -1)]
@@ -542,6 +555,77 @@ def scroller(d, y, s, t, w=None, ramp=REGENBOOG, bg=ZWART, x=0, snel=13):
         d.zet(x + i, y, s[(p + i) % len(s)], ramp[int(i * .4 + t * 9) % len(ramp)], bg)
 
 
+# --------------------------------------------------------------------------
+#  KERSTMODUS (enkel visueel: --kerst of toets X)
+# --------------------------------------------------------------------------
+kerst = False
+
+# Enkel sierkleuren. VUUR, GOUD en ZUUR (de tijdbalk) en de antwoordkleuren hebben een
+# betekenis en blijven dus gelijk. Elk verloop moet even lang zijn als het origineel.
+_KERSTVERLOPEN = [
+    (NEON, [22, 28, 28, 88, 124, 160, 196, 203, 210, 217, 224, 231]),
+    (REGENBOOG, ([196] * 6 + [231] * 4 + [40] * 6 + [231] * 4 + [220] * 6 + [231] * 4)),
+]
+_GEWOON = [(ramp, ramp[:]) for ramp, _ in _KERSTVERLOPEN]
+_PLASMA_PAARS = PLASMA["paars"]
+_PLASMA_KERST = _plasma_lut([22, 22, 16, 16, 52, 88])
+
+
+def zet_kerst(aan):
+    """Past de verlopen ter plaatse aan, zodat alle schermen meteen meevolgen."""
+    global kerst
+    kerst = aan
+    for ramp, kleuren in _KERSTVERLOPEN if aan else _GEWOON:
+        ramp[:] = kleuren
+    PLASMA["paars"] = _PLASMA_KERST if aan else _PLASMA_PAARS
+
+
+def sneeuw(d, t, n=None):
+    """Vallende vlokken over de achtergrond; teken dit voor de tekst, dan blijft die leesbaar."""
+    rnd = random.Random(12)
+    for i in range(n or d.w * d.h // 50):
+        laag = i % 3
+        x = int(rnd.random() * d.w + math.sin(t * .7 + i) * 1.6) % d.w
+        y = int(rnd.random() * d.h + t * (1.2 + laag)) % d.h
+        d.r[y][x] = ("·•*"[laag], (248, 252, 231)[laag], d.r[y][x][2])
+
+
+_BOOM = (3, 5, 7, 5, 9, 11)              # breedte per rij takken
+
+
+def kerstboom(d, x, y, t):
+    """Kerstboom met knipperende lampjes, 11 kolommen x 8 rijen."""
+    d.zet(x + 5, y, "♦", GEEL if int(t * 2) % 2 else 230)
+    for j, w in enumerate(_BOOM):
+        for i in range(w):
+            a = x + 5 - w // 2 + i
+            if i in (0, w - 1):
+                d.zet(a, y + 1 + j, "▀", WIT, 28)      # sneeuw op de takken
+            elif (i * 3 + j * 5) % 7 == 0:
+                d.zet(a, y + 1 + j, "•", (196, 226, 51, 213)[(i + j + int(t * 1.5)) % 4], 22)
+            else:
+                d.zet(a, y + 1 + j, "▒", 28, 22)
+    d.tekst(x + 4, y + 7, "███", 94)
+
+
+def sneeuwlandschap(d, t, vrij):
+    """Sneeuwduinen onder het podium en een boom in elke zijmarge van minstens `vrij` kolommen."""
+    ruimte = max(0, min(3, d.h - d.oy - 25))
+    ox, oy = d.ox, d.oy
+    d.vol()
+    if vrij >= 11:
+        for x in ((vrij - 11) // 2, d.w - vrij + (vrij - 11) // 2):
+            kerstboom(d, x, d.h - 8 - max(0, ruimte - 1), t)
+    for x in range(d.w if ruimte else 0):
+        hoog = ruimte * (.65 + .35 * math.sin(x * .09 + 1) * math.cos(x * .037))
+        for j in range(ruimte):
+            if hoog > j + .5:
+                d.zet(x, d.h - 1 - j, "█", 255, 255)
+            elif hoog > j:
+                d.zet(x, d.h - 1 - j, "▄", 255)
+    d.ox, d.oy = ox, oy
+
+
 # Overgangen: per cel een drempel 0..1; zodra de voortgang erover gaat, klapt de cel om.
 _drempels = {}
 OVERGANGEN = ["jaloezie", "oplossen", "diagonaal", "iris", "tanden"]
@@ -569,7 +653,7 @@ def overgang(oud, nieuw, p, soort):
     if len(oud) != nieuw.h or len(oud[0]) != nieuw.w:
         return
     dr = _drempel(soort, nieuw.w, nieuw.h)
-    rand = ("▓", 231, 201)
+    rand = ("▓", 231, 196 if kerst else 201)
     for y in range(nieuw.h):
         nieuw.r[y] = [n if g < p - .1 else rand if g < p else o
                       for n, o, g in zip(nieuw.r[y], oud[y], dr[y])]

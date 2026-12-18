@@ -146,6 +146,9 @@ class Bediening:
             spel.geluid.stem = not spel.geluid.stem
             spel.meld("Stem van %s %s" % (spel.geluid.say, "aan" if spel.geluid.stem else "uit"))
             spel.geluid.zeg("Hallo! Ik ben uw presentator!")
+        elif k == "x":
+            S.zet_kerst(not S.kerst)
+            spel.meld("Kerstmodus %s" % ("aan" if S.kerst else "uit"))
         elif k == "t":
             spel.toeter_aan = not spel.toeter_aan
             spel.meld("Toeters %s" % ("toegestaan" if spel.toeter_aan else "in beslag genomen"))
@@ -620,6 +623,7 @@ def main():
     p.add_argument("--stil", action="store_true", help="geen geluid")
     p.add_argument("--simpel", dest="modus", action="store_const", const=S.SIMPEL, default=S.RIJK,
                    help="gebruik 16 kleuren op het grote scherm")
+    p.add_argument("--kerst", action="store_true", help="kerstthema: sneeuw, lichtjes en Tux met een muts")
     p.add_argument("--zonder-scherm", action="store_true",
                    help="enkel server; de presentator logt ook in via telnet, met een code")
     p.add_argument("--code", help="geheime loginnaam (max %d tekens) voor de presentator via telnet" % NAAM_MAX)
@@ -631,6 +635,7 @@ def main():
     if a.demo:
         a.auto, a.bots = True, a.bots or 14
     a.per_labo = max(1, a.per_labo)
+    S.zet_kerst(a.kerst)
     if not 5 <= a.tijd <= 600:
         p.error("--tijd moet tussen 5 en 600 seconden liggen")
     if a.code and (not 4 <= len(a.code) <= NAAM_MAX or not set(a.code) <= NAAM_TEKENS or " " in a.code):

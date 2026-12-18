@@ -66,9 +66,12 @@ def stille_achtergrond(d):
     d.r = [r[:] for r in _stil[sl]]
 
 
-def podium(d, t, lampen=True):
+def podium(d, t, lampen=True, vlokken=None):
     """Centreert het 80x24-podium en zet er bij plaats lampjes en Tuxen rond."""
     d.podium()
+    if S.kerst:
+        S.sneeuw(d, t, vlokken)
+        S.sneeuwlandschap(d, t, d.ox - (20 if d.w >= 124 else 3))
     if lampen and d.w >= 84 and d.h >= 26:
         S.lampjes(d, t, -2, -1, 84, 26)
         if d.w >= 124:
@@ -139,6 +142,10 @@ def optieblok(d, x, y, i, tekst, staat="gewoon", t=0):
     d.tekst(x, y, "▀" * 38, licht, k)
     d.vul(x, y + 1, 6, 2, " ", WIT, donker)
     d.tekst(x, y, "▀" * 6, licht, donker)
+    if S.kerst and staat != "dim":                   # sneeuw bovenop de knop
+        for j in range(38):
+            if math.sin(j * .55 + i * 2) + math.sin(j * .23 + i) > -.3:
+                d.zet(x + j, y, "▀", WIT)
     d.tekst(x + 1, y + 1, letter + " " + symbool, WIT if staat != "dim" else 243, donker)
     for j in range(3):
         d.zet(x + 38, y + j, "█" if j else "▄", 234)
@@ -260,7 +267,7 @@ def b_lobby(d, spel, t):
     mega(d, 5 + int(math.sin(t * 1.1 + 2) * 2), 7, "PANIEK!", ramp, t + .5, rand=True)
     # inloggen
     d.schaduw(2, 13, 76, 5)
-    d.kader(2, 13, 76, 5, (GEEL, 201)[int(t * 2) % 2], ZWART, titel="DOE MEE! TYP IN JE TERMINAL", titelfg=WIT)
+    d.kader(2, 13, 76, 5, (GEEL, 196 if S.kerst else 201)[int(t * 2) % 2], ZWART, titel="DOE MEE! TYP IN JE TERMINAL", titelfg=WIT)
     cmd = "telnet %s" % spel.adres + ("" if spel.poort == 23 else " %d" % spel.poort)
     if S.breedte(cmd) <= 72:
         half_midden(d, 14, cmd, REGENBOOG, ZWART, t)
@@ -304,7 +311,7 @@ def b_lobby(d, spel, t):
     d.tekst(32, 21, "[+/-] %d per labo = %d vragen, ±%d min" % (spel.per_ronde, n, round(n * (spel.standaard_tijd * .67 + 30) / 60)), GRIJS)
     if int(t * 2) % 2 or not sp:
         d.midden(22, "►►►  SPATIE = START DE SHOW  ◄◄◄", GEEL if sp else DONKER)
-    d.tekst(1, 22, "M)uziek %s" % ("aan" if spel.geluid.aan else "uit"), DONKER)
+    d.tekst(1, 22, "M)uziek %s X)mas %s" % ("aan" if spel.geluid.aan else "uit", "aan" if S.kerst else "uit"), DONKER)
     if spel.geluid.say:
         s = "V)oice %s" % ("aan" if spel.geluid.stem else "uit")
         d.tekst(79 - len(s), 22, s, DONKER)
@@ -423,6 +430,8 @@ def b_onthul(d, spel, t):
     S.plasma(d, t, "groen" if goed else "paars")
     podium(d, t)
     d.vul(0, 1, 80, 23, " ", WIT, ZWART)
+    if S.kerst:
+        S.sneeuw(d, t)
     if goed and ft < 4:
         S.confetti(d, t, 50)
     _b_kop(d, spel, t)
@@ -454,7 +463,7 @@ def b_stand(d, spel, t):
     S.plasma(d, t, "paars")
     podium(d, t)
     d.vul(0, 1, 80, 23, " ", WIT, ZWART)
-    S.sterren(d, t, 40)
+    S.sneeuw(d, t) if S.kerst else S.sterren(d, t, 40)
     _b_kop(d, spel, t)
     half_midden(d, 2, "TUSSENSTAND", REGENBOOG, ZWART, t)
     ranglijst(d, spel, t)
@@ -472,7 +481,7 @@ def b_podium(d, spel, t):
     S.plasma(d, t, "goud" if ft > 10 else "paars")
     podium(d, t)
     d.vul(0, 0, 80, 24, " ", WIT, ZWART)
-    S.sterren(d, t, 50, snel=.4)
+    S.sneeuw(d, t) if S.kerst else S.sterren(d, t, 50, snel=.4)
     if ft > 10:
         S.vuurwerk(d, ft - 10, 2)
         S.confetti(d, t, 40)
@@ -524,6 +533,7 @@ MODEM = [
     (2.6, "Terminal: {term}  {w}x{h}  {modus}", CYAAN), (2.9, "ANSI-graphics gedetecteerd. Amai.", 213),
 ]
 MODEM_DUUR = 3.5
+K_VLOKKEN = 16                   # weinig sneeuw: elke vlok kost data via telnet
 
 
 def k_modem(d, ct, info):
@@ -539,7 +549,10 @@ def k_modem(d, ct, info):
 
 def k_login(d, spel, t, buf, fout, modus):
     stille_achtergrond(d)
-    podium(d, t)
+    podium(d, t, vlokken=K_VLOKKEN)
+    if S.kerst:
+        S.kerstboom(d, 1, 14, t)
+        S.kerstboom(d, 68, 14, t)
     mega(d, 7, 1, "KERNEL", VUUR, t)
     mega(d, 5, 7, "PANIEK!", VUUR, t + .4)
     d.regenboog(24, 13, "De Grote Bash-Foutenshow met Tux!", t)
@@ -571,7 +584,7 @@ def kandidaat(d, spel, sp, t, modus, bel):
             d.tekst(max(0, (d.w - len(s)) // 2), d.h - 1, s, GEEL, 88)
         return
     stille_achtergrond(d)
-    podium(d, t)
+    podium(d, t, vlokken=K_VLOKKEN)
     {"lobby": k_lobby, "ronde": k_ronde, "lees": k_vraag, "vraag": k_vraag, "onthul": k_onthul,
      "stand": k_stand, "podium": k_podium}[spel.fase](d, spel, sp, t)
     if spel.fase in ("lobby", "stand"):
@@ -600,6 +613,9 @@ def k_ronde(d, spel, sp, t):
     s = "FINALE" if finale else "RONDE %d" % nr
     mega(d, (80 - S.breedte(s, 2)) // 2, 4, s, VUUR if finale else GOUD, t)
     half_midden(d, 12, naam, 213 if finale else CYAAN)
+    if S.kerst:
+        S.kerstboom(d, 1, 15, t)
+        S.kerstboom(d, 68, 15, t)
     d.midden(16, sub, WIT)
     d.midden(20, "Vingers klaar boven A, B, C en D...", GEEL if int(t * 3) % 2 else 208)
 
